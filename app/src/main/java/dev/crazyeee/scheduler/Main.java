@@ -80,6 +80,7 @@ public class Main extends Activity {
         panel.setPadding(p, p*3, p, p*2);
         scroll.addView(panel);
         setContentView(scroll);
+        Updates.schedule(this);
         if (b == null) {
             String a = getIntent().getAction();
             if ("open".equals(a)) open();
@@ -155,6 +156,8 @@ public class Main extends Activity {
         panel.removeAllViews();
         SharedPreferences s = state(this);
         label("DISCORD   /   SCHEDULER",14);
+        if (Updates.file(this).isFile() && s.getInt("download",0) > Updates.version(this))
+            button("Install update", () -> Updates.install(this));
         if (s.getBoolean("question",false)) {
             label("Want to get your EPIC RPG cooldowns done?",30);
             button("Back to schedule",() -> s.edit().remove("question").apply());

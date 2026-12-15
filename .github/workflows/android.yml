@@ -7,9 +7,14 @@ permissions:
   contents: read
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -17,9 +22,40 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle :app:assembleDebug
+      - run: gradle :app:assembleRelease
+      - run: python3 -m pip install cryptography==45.0.6
+      - name: Sign and verify APK
+        env:
+          SEED: ${{ secrets.mehr }}
+        run: |
+          set -eu
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/sign.pk8" "$RUNNER_TEMP/sign.pem"' EXIT
+          python3 ci/sign.py
+          cp "$RUNNER_TEMP/sign.pem" certificate.pem
+          python3 ci/sign.py
+          unset SEED
+          cmp certificate.pem "$RUNNER_TEMP/sign.pem"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/zipalign" -f 4 app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
+          "$tools/apksigner" sign --key "$RUNNER_TEMP/sign.pk8" --cert "$RUNNER_TEMP/sign.pem" --out Discord-Scheduler.apk aligned.apk
+          "$tools/apksigner" verify --print-certs Discord-Scheduler.apk
+          echo "$BUILD_NUMBER" > version.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Discord-Scheduler
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          name: signed
+          path: |
+            Discord-Scheduler.apk
+            version.txt
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v$GITHUB_RUN_NUMBER" Discord-Scheduler.apk version.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Discord Scheduler 1.$GITHUB_RUN_NUMBER" --generate-notes

@@ -10,3 +10,5 @@ Manual checks
 - Use Open Discord now and verify the channel prompt, confirmation and cooldown question.
 - Schedule one minute ahead with the screen unlocked. Repeat with the phone locked and tap the reminder.
 - Cancel a scheduled launch and verify no reminder appears.
+
+See [installation and automatic updates](INSTALL.md).
