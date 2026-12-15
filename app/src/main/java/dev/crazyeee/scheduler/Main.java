@@ -89,6 +89,7 @@ public class Main extends Activity {
     @Override public void onResume() {
         super.onResume();
         visible = true;
+        Updates.refresh(this);
         render();
     }
     @Override public void onPause() {
@@ -156,6 +157,11 @@ public class Main extends Activity {
         panel.removeAllViews();
         SharedPreferences s = state(this);
         label("DISCORD   /   SCHEDULER",14);
+        String status = s.getString(Updates.STATUS,"Checking for updates…");
+        label("Installed 1." + Updates.version(this) + "  •  " + status, 15);
+        button("Check for updates", () -> Updates.refresh(this));
+        if (status.contains("failed") && !status.contains("verification"))
+            button("Download latest APK in browser", () -> Updates.browser(this));
         if (Updates.file(this).isFile() && s.getInt("download",0) > Updates.version(this))
             button("Install update", () -> Updates.install(this));
         if (s.getBoolean("question",false)) {

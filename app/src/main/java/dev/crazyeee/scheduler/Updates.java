@@ -31,6 +31,8 @@ public class Updates extends JobService {
             scheduler.schedule(new JobInfo.Builder(77,new ComponentName(c,Updates.class))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                 .setPeriodic(6*60*60*1000L).setPersisted(true).build());
+    }
+    static void refresh(Context c) {
         Context app = c.getApplicationContext();
         worker.submit(() -> check(app));
     }
@@ -58,6 +60,36 @@ public class Updates extends JobService {
             && p.versionCode == code && p.signatures != null && p.signatures.length > 0
             && Arrays.equals(self.signatures,p.signatures);
     }
+    static final String STATUS = "updateStatus";
+    static void status(Context c, String message) {
+        Main.state(c).edit().putString(STATUS,message).apply();
+    }
+    static void browser(Activity a) {
+        try {
+            a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(BASE+"latest/download/Discord-Scheduler.apk")));
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(a,"No browser available",Toast.LENGTH_SHORT).show();
+        }
+    }
+    static int latest() throws IOException {
+        // The first redirect identifies the tag without downloading a release asset.
+        HttpURLConnection conn = (HttpURLConnection)new URL(BASE+"latest/download/version.txt").openConnection();
+        conn.setInstanceFollowRedirects(false);
+        conn.setUseCaches(false);
+        conn.setConnectTimeout(10000);
+        conn.setReadTimeout(10000);
+        try {
+            conn.getResponseCode();
+            String location = conn.getHeaderField("Location");
+            if (location != null && location.startsWith(BASE+"download/v") && location.endsWith("/version.txt")) {
+                String tag = location.substring((BASE+"download/v").length(),location.length()-"/version.txt".length());
+                if (tag.matches("[0-9]{1,9}")) return Integer.parseInt(tag);
+            }
+        } finally { conn.disconnect(); }
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(fetch("latest/download/version.txt")))) {
+            return Integer.parseInt(reader.readLine().trim());
+        }
+    }
     private static void check(Context c) {
         File dest = file(c);
         File tmp = new File(dest.getParentFile(),"pending.apk");
@@ -67,24 +99,33 @@ public class Updates extends JobService {
                 dest.delete();
                 c.getSystemService(NotificationManager.class).cancel(77);
             }
-            int code;
-            try (BufferedReader reader = new BufferedReader(new InputStreamReader(fetch("latest/download/version.txt")))) {
-                code = Integer.parseInt(reader.readLine().trim());
+            status(c,"Checking for updates…");
+            int code = latest();
+            if (code <= version(c)) {
+                status(c,"Up to date");
+                return;
             }
-            if (code <= version(c) || (dest.exists() && code <= s.getInt("download",0))) return;
+            if (dest.isFile() && code == s.getInt("download",0) && valid(c,dest,code)) {
+                status(c,"Update 1."+code+" ready");
+                return;
+            }
+            status(c,"Update 1."+code+" available. Downloading…");
             dest.getParentFile().mkdirs();
             try (InputStream in = fetch("download/v"+code+"/Discord-Scheduler.apk");
                  OutputStream out = new FileOutputStream(tmp)) {
                 byte[] buf = new byte[32768];
                 int total = 0;
                 for (int n; (n=in.read(buf)) != -1;) {
-                    if ((total += n) > 32*1024*1024 || Thread.currentThread().isInterrupted()) return;
+                    if ((total += n) > 32*1024*1024 || Thread.currentThread().isInterrupted()) throw new IOException();
                     out.write(buf,0,n);
                 }
             }
-            if (!valid(c,tmp,code)) return;
+            if (!valid(c,tmp,code)) {
+                status(c,"Update verification failed. Check your installed version and signing key.");
+                return;
+            }
             Files.move(tmp.toPath(),dest.toPath(),StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
-            s.edit().putInt("download",code).apply();
+            s.edit().putInt("download",code).putString(STATUS,"Update 1."+code+" ready").apply();
             NotificationManager nm = c.getSystemService(NotificationManager.class);
             nm.createNotificationChannel(new NotificationChannel("updates","App updates",NotificationManager.IMPORTANCE_DEFAULT));
             nm.notify(77,new Notification.Builder(c,"updates")
@@ -93,6 +134,8 @@ public class Updates extends JobService {
                 .setContentText("Open Scheduler and tap Install update.")
                 .setContentIntent(Main.action(c,"update")).setAutoCancel(true).build());
         } catch (Exception e) {
+            String previous = s.getString(STATUS,"");
+            status(c,previous.contains("Downloading") ? previous.split(" available")[0]+" available. Download failed. Retry or use browser." : "Update check failed. Check connection and retry.");
             android.util.Log.w("Updates","Will check again later",e);
         } finally { tmp.delete(); }
     }
