@@ -34,11 +34,11 @@ public class Main extends Activity {
         Notification.Builder n = new Notification.Builder(c, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle(open ? "Please open your server and channel" : "Time for Discord")
-            .setContentText(open ? "Tap the empty chat box, then I'm done to draft rpg cd." : "Tap to open Discord")
+            .setContentText(open ? "Send rpg cd, dynamite, farm and tr once, 5s apart." : "Tap to open Discord")
             .setContentIntent(action(c, "open"))
             .setOngoing(true);
         if (open) n.addAction(new Notification.Action.Builder(
-            (android.graphics.drawable.Icon)null, "I'm done", PendingIntent.getBroadcast(c, 2, new Intent(c, Draft.Done.class), FLAGS)).build());
+            (android.graphics.drawable.Icon)null, "I'm done • Send 4", PendingIntent.getBroadcast(c, 3, new Intent(c, Draft.Done.class).setAction("send-four"), FLAGS)).build());
         c.getSystemService(NotificationManager.class).notify(1, n.build());
         if (open) {
             try {
@@ -163,13 +163,14 @@ public class Main extends Activity {
             button("Back to schedule",() -> s.edit().remove("question").apply());
             return;
         }
+        label("Send 4 runs rpg cd, rpg dynamite, rpg farm and rpg tr once, 5 seconds apart. Discord may terminate accounts for automation.",16);
         if (Draft.active == null) {
-            label("Optional: allow Accessibility to check the focused Discord field and type rpg cd when you tap I'm done in the notification. It never sends.",16);
+            label("Accessibility enables sending four commands from the notification.",16);
             button("Accessibility settings",() -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         }
         if (s.getBoolean("waiting",false)) {
             label("Open your server and channel in Discord",28);
-            label("Tap the empty message box in Discord, then use I'm done in the notification.",16);
+            label("Focus an empty Discord channel and tap I'm done • Send 4. Keep Discord open.",16);
             button("Continue without typing",this::finishStep);
             button("Reopen Discord",this::open);
             return;

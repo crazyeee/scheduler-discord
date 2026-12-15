@@ -2,7 +2,7 @@
 
 One-time Discord launcher for Android 8 and newer. Install Discord and allow notifications and exact alarms. Select a time for today or tomorrow. A new time replaces the previous one. Schedule again after a reboot.
 
-Enable display over other apps for automatic launch on an unlocked phone. When locked or background launch is restricted, tap the reminder. Enable Discord command draft in Accessibility. This gives the service screen access. It checks the focused Discord field only on notification confirmation. Tap an empty English "Message #channel" field and use **I'm done** in the notification. Close the shade immediately on Android 8–11. The service attempts one rpg cd draft and never presses Send. Unsupported hints, nonempty drafts and other apps are skipped. Return to Scheduler for the cooldown question.
+Enable display over other apps for automatic launch on an unlocked phone. When locked or background launch is restricted, tap the reminder. Enable Discord command draft in Accessibility. This gives the service screen access. Discord prohibits personal account automation and may terminate accounts. The notification action **I'm done • Send 4** sends rpg cd, rpg dynamite, rpg farm and rpg tr once each, about five seconds apart. Use an empty English Message #channel field with no attachments or pending replies. Keep Discord open. Changing apps or leaving the field stops the next check. The service uses the field identity and label, not a unique Discord channel ID. It never retries a send or verifies delivery. Close the shade immediately on Android 8–11.
 
 Build with JDK 17, Gradle 8.9 and Android SDK 35 using `gradle :app:assembleDebug`.
 
