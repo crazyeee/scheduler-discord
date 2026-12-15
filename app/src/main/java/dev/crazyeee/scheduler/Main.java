@@ -34,11 +34,11 @@ public class Main extends Activity {
         Notification.Builder n = new Notification.Builder(c, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle(open ? "Please open your server and channel" : "Time for Discord")
-            .setContentText(open ? "Tap I'm done once you're in the channel." : "Tap to open Discord")
+            .setContentText(open ? "Tap the empty chat box, then I'm done to draft rpg cd." : "Tap to open Discord")
             .setContentIntent(action(c, "open"))
             .setOngoing(true);
         if (open) n.addAction(new Notification.Action.Builder(
-            (android.graphics.drawable.Icon)null, "I'm done", action(c, "done")).build());
+            (android.graphics.drawable.Icon)null, "I'm done", PendingIntent.getBroadcast(c, 2, new Intent(c, Draft.Done.class), FLAGS)).build());
         c.getSystemService(NotificationManager.class).notify(1, n.build());
         if (open) {
             try {
@@ -82,8 +82,7 @@ public class Main extends Activity {
         setContentView(scroll);
         if (b == null) {
             String a = getIntent().getAction();
-            if ("done".equals(a) && state(this).getBoolean("waiting", false)) finishStep();
-            else if ("open".equals(a)) open();
+            if ("open".equals(a)) open();
         }
     }
     @Override public void onResume() {
@@ -161,9 +160,14 @@ public class Main extends Activity {
             button("Back to schedule",() -> s.edit().remove("question").apply());
             return;
         }
+        if (Draft.active == null) {
+            label("Optional: allow Accessibility to check the focused Discord field and type rpg cd when you tap I'm done in the notification. It never sends.",16);
+            button("Accessibility settings",() -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        }
         if (s.getBoolean("waiting",false)) {
             label("Open your server and channel in Discord",28);
-            button("I'm done",this::finishStep);
+            label("Tap the empty message box in Discord, then use I'm done in the notification.",16);
+            button("Continue without typing",this::finishStep);
             button("Reopen Discord",this::open);
             return;
         }
