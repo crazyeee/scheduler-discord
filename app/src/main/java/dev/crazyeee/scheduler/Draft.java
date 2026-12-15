@@ -21,7 +21,7 @@ public class Draft extends AccessibilityService {
 
     public static class Done extends BroadcastReceiver {
         @Override public void onReceive(Context c, Intent i) {
-            if (!"send-four".equals(i.getAction())) return;
+            if (!"send-eight".equals(i.getAction())) return;
             if (!Main.state(c).getBoolean("waiting", false)) return;
             if (active == null) {
                 Toast.makeText(c, "Enable Discord command draft in Accessibility first", Toast.LENGTH_LONG).show();
@@ -44,7 +44,7 @@ public class Draft extends AccessibilityService {
     }
 
     private final Handler timer = new Handler(Looper.getMainLooper());
-    private static final String[] COMMANDS = {"rpg cd", "rpg dynamite", "rpg farm", "rpg tr"};
+    private static final String[] COMMANDS = {"rpg dynamite", "rpg farm", "rpg tr", "rpg adv h", "rpg hunt h t n", "owo", "owoh", "owob"};
     private AccessibilityNodeInfo original;
     private String channel;
     private int index;
