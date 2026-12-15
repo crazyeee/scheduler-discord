@@ -5,8 +5,8 @@ android {
     defaultConfig {
         minSdk 26
         targetSdk 35
-        versionCode (System.getenv("BUILD_NUMBER") ?: "1").toInteger()
-        versionName "1.${versionCode}"
+        versionCode = (System.getenv("BUILD_NUMBER") ?: "1").toInteger()
+        versionName = "1.${versionCode}"
     }
 }
 
